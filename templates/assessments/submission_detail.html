@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Soumission - {{ submission.lesson.title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+    <!-- Header -->
+    <div class="bg-white rounded-xl shadow p-8">
+        <div class="flex items-start justify-between">
+            <div>
+                <span class="px-3 py-1 rounded-full text-sm font-medium
+                    {% if submission.is_approved %}bg-green-100 text-green-800
+                    {% elif submission.is_rejected %}bg-red-100 text-red-800
+                    {% elif submission.is_ai_processed %}bg-purple-100 text-purple-800
+                    {% elif submission.is_processing %}bg-blue-100 text-blue-800
+                    {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                    {{ submission.get_status_display }}
+                </span>
+                <h1 class="mt-4 text-2xl font-bold text-gray-900">{{ submission.lesson.title }}</h1>
+                <p class="text-gray-500">{{ submission.lesson.module.course.title }} • {{ submission.lesson.module.title }}</p>
+            </div>
+            <div class="text-right text-sm text-gray-500">
+                <p>Soumis le {{ submission.created_at|date:"d/m/Y" }}</p>
+                <p>à {{ submission.created_at|time:"H:i" }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Video Preview -->
+    <div class="bg-white rounded-xl shadow overflow-hidden">
+        <div class="aspect-video bg-gray-900 flex items-center justify-center">
+            {% if submission.video_file %}
+            <video class="w-full h-full" controls>
+                <source src="{{ submission.video_file.url }}" type="video/mp4">
+                Votre navigateur ne supporte pas la lecture vidéo.
+            </video>
+            {% else %}
+            <div class="text-center text-gray-400">
+                <svg class="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                </svg>
+                <p>Vidéo non disponible</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Processing Status -->
+    {% if submission.is_processing %}
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-6"
+         hx-get="{% url 'assessments:submission_status' submission.pk %}"
+         hx-trigger="every 3s"
+         hx-swap="none">
+        <div class="flex items-center">
+            <svg class="animate-spin w-8 h-8 text-blue-600 mr-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <div>
+                <h3 class="font-bold text-blue-900">Analyse en cours...</h3>
+                <p class="text-blue-700">Notre IA analyse votre technique. Cela peut prendre quelques instants.</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Feedback Section -->
+    {% if feedback %}
+    <div class="bg-white rounded-xl shadow p-8 space-y-6">
+        <h2 class="text-xl font-bold text-gray-900">Feedback</h2>
+        
+        <!-- AI Analysis -->
+        {% if feedback.ai_comments %}
+        <div class="border-l-4 border-purple-500 pl-4">
+            <h3 class="font-medium text-gray-900 mb-2">
+                <span class="text-purple-600">🤖</span> Analyse IA
+            </h3>
+            <pre class="text-sm text-gray-600 whitespace-pre-wrap bg-gray-50 p-4 rounded">{{ feedback.ai_comments }}</pre>
+            {% if feedback.ai_score %}
+            <p class="mt-2 text-sm text-gray-500">
+                Score IA : <span class="font-bold text-purple-600">{{ feedback.ai_score|floatformat:0 }}/100</span>
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <!-- Human Review -->
+        {% if feedback.human_comments %}
+        <div class="border-l-4 border-dojo-gold pl-4">
+            <h3 class="font-medium text-gray-900 mb-2">
+                <span class="text-dojo-gold">🥋</span> Commentaires du Sensei
+                {% if feedback.reviewer %}
+                <span class="text-sm font-normal text-gray-500">- {{ feedback.reviewer.get_full_name|default:feedback.reviewer.username }}</span>
+                {% endif %}
+            </h3>
+            <p class="text-gray-600">{{ feedback.human_comments }}</p>
+            {% if feedback.human_score %}
+            <p class="mt-2 text-sm text-gray-500">
+                Note : <span class="font-bold text-dojo-gold">{{ feedback.human_score }}/100</span>
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <!-- Improvement Areas -->
+        {% if feedback.improvement_areas %}
+        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+            <h3 class="font-medium text-yellow-800 mb-2">Points à améliorer</h3>
+            <p class="text-yellow-700">{{ feedback.improvement_areas }}</p>
+        </div>
+        {% endif %}
+        
+        <!-- Final Score -->
+        {% if feedback.final_score %}
+        <div class="text-center py-4 border-t border-gray-200">
+            <p class="text-gray-500 mb-2">Score final</p>
+            <p class="text-4xl font-bold {% if feedback.final_score >= 70 %}text-green-600{% elif feedback.final_score >= 50 %}text-yellow-600{% else %}text-red-600{% endif %}">
+                {{ feedback.final_score|floatformat:0 }}<span class="text-xl text-gray-400">/100</span>
+            </p>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <!-- Student Notes -->
+    {% if submission.notes %}
+    <div class="bg-white rounded-xl shadow p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Vos notes</h2>
+        <p class="text-gray-600">{{ submission.notes }}</p>
+    </div>
+    {% endif %}
+    
+    <!-- Actions -->
+    <div class="flex justify-between">
+        <a href="{% url 'courses:lesson_detail' submission.lesson.module.course.slug submission.lesson.slug %}" 
+           class="text-gray-600 hover:text-dojo-red">
+            ← Retour à la leçon
+        </a>
+        {% if submission.is_rejected %}
+        <a href="{% url 'assessments:submit_video' submission.lesson.id %}" 
+           class="bg-dojo-red hover:bg-red-700 text-white px-6 py-2 rounded-lg">
+            Nouvelle soumission
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

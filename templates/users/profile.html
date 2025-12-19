@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Mon Profil{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+    <!-- Profile Header -->
+    <div class="bg-white rounded-xl shadow overflow-hidden">
+        <div class="bg-gradient-to-r from-dojo-black to-gray-800 h-32"></div>
+        <div class="px-6 pb-6">
+            <div class="flex items-end -mt-16">
+                <div class="w-32 h-32 bg-dojo-red rounded-full border-4 border-white flex items-center justify-center text-white text-4xl font-bold">
+                    {{ user.first_name|slice:":1"|default:user.username|slice:":1"|upper }}
+                </div>
+                <div class="ml-6 pb-2">
+                    <h1 class="text-2xl font-bold text-gray-900">{{ user.get_full_name|default:user.username }}</h1>
+                    <p class="text-gray-500">{{ user.email }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Profile Info -->
+        <div class="md:col-span-2 space-y-6">
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-gray-900">Informations</h2>
+                    <a href="{% url 'users:profile_edit' %}" 
+                       class="text-dojo-red hover:text-red-700 text-sm">
+                        Modifier
+                    </a>
+                </div>
+                
+                <dl class="space-y-4">
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Nom d'utilisateur</dt>
+                        <dd class="font-medium text-gray-900">{{ user.username }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Email</dt>
+                        <dd class="font-medium text-gray-900">{{ user.email }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Rôle</dt>
+                        <dd class="font-medium text-gray-900">{{ user.get_role_display }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Téléphone</dt>
+                        <dd class="font-medium text-gray-900">{{ user.phone|default:"Non renseigné" }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Membre depuis</dt>
+                        <dd class="font-medium text-gray-900">{{ user.created_at|date:"d F Y" }}</dd>
+                    </div>
+                </dl>
+                
+                {% if user.bio %}
+                <div class="mt-6 pt-6 border-t border-gray-200">
+                    <h3 class="text-sm font-medium text-gray-500 mb-2">Biographie</h3>
+                    <p class="text-gray-900">{{ user.bio }}</p>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Submissions History -->
+            <div class="bg-white rounded-xl shadow">
+                <div class="p-6 border-b border-gray-200">
+                    <h2 class="text-xl font-bold text-gray-900">Historique des soumissions</h2>
+                </div>
+                <div class="divide-y divide-gray-200">
+                    {% for submission in submissions %}
+                    <a href="{% url 'assessments:submission_detail' submission.pk %}" 
+                       class="block p-4 hover:bg-gray-50 transition">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="font-medium text-gray-900">{{ submission.lesson.title }}</p>
+                                <p class="text-sm text-gray-500">{{ submission.created_at|date:"d/m/Y H:i" }}</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium
+                                {% if submission.status == 'APPROVED' %}bg-green-100 text-green-800
+                                {% elif submission.status == 'REJECTED' %}bg-red-100 text-red-800
+                                {% elif submission.status == 'AI_PROCESSED' %}bg-purple-100 text-purple-800
+                                {% elif submission.status == 'PROCESSING' %}bg-blue-100 text-blue-800
+                                {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                                {{ submission.get_status_display }}
+                            </span>
+                        </div>
+                    </a>
+                    {% empty %}
+                    <div class="p-6 text-center text-gray-500">
+                        Aucune soumission
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="space-y-6">
+            <!-- Belt Level -->
+            <div class="bg-white rounded-xl shadow p-6 text-center">
+                <h3 class="text-lg font-bold text-gray-900 mb-4">Niveau actuel</h3>
+                {% if user.current_belt %}
+                <div class="w-24 h-8 rounded-full mx-auto mb-3"
+                     style="background-color: {{ user.current_belt.color_code }}; {% if user.current_belt.color_code == '#FFFFFF' %}border: 2px solid #E5E7EB;{% endif %}">
+                </div>
+                <p class="font-bold text-xl text-gray-900">{{ user.current_belt.name }}</p>
+                {% if user.current_belt.name_japanese %}
+                <p class="text-gray-500">{{ user.current_belt.name_japanese }}</p>
+                {% endif %}
+                {% else %}
+                <p class="text-gray-500">Aucune ceinture attribuée</p>
+                {% endif %}
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h3 class="text-lg font-bold text-gray-900 mb-4">Statistiques</h3>
+                <dl class="space-y-3">
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Soumissions</dt>
+                        <dd class="font-bold text-gray-900">{{ submissions.count }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Approuvées</dt>
+                        <dd class="font-bold text-green-600">
+                            {{ submissions|dictsort:"status"|length }}
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

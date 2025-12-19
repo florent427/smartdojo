@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Welcome Section -->
+    <div class="bg-gradient-to-r from-dojo-black to-gray-800 rounded-xl p-8 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold">
+                    押忍 (Osu!), {{ user.first_name|default:user.username }} !
+                </h1>
+                <p class="mt-2 text-gray-300">Bienvenue dans votre espace d'entraînement</p>
+            </div>
+            {% if user.current_belt %}
+            <div class="text-center">
+                <div class="w-20 h-8 rounded-full mx-auto mb-2" 
+                     style="background-color: {{ user.current_belt.color_code }};"></div>
+                <span class="text-sm">{{ user.current_belt.name }}</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="bg-white rounded-xl shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-blue-100 rounded-lg">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-500">Total soumissions</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ total_submissions }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-green-100 rounded-lg">
+                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-500">Approuvées</p>
+                    <p class="text-2xl font-bold text-green-600">{{ approved_submissions }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-yellow-100 rounded-lg">
+                    <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-500">En attente</p>
+                    <p class="text-2xl font-bold text-yellow-600">{{ pending_submissions }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-purple-100 rounded-lg">
+                    <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-500">Cours accessibles</p>
+                    <p class="text-2xl font-bold text-purple-600">{{ accessible_courses.count }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Belt Progression -->
+    <div class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Progression des ceintures</h2>
+        <div class="flex items-center justify-between space-x-2">
+            {% for belt in belt_levels %}
+            <div class="flex-1 text-center">
+                <div class="w-full h-4 rounded-full mx-auto mb-2 {% if user.current_belt and belt.order <= user.current_belt.order %}opacity-100{% else %}opacity-30{% endif %}"
+                     style="background-color: {{ belt.color_code }}; {% if belt.color_code == '#FFFFFF' %}border: 1px solid #E5E7EB;{% endif %}">
+                </div>
+                <span class="text-xs text-gray-600">{{ belt.name }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Recent Submissions -->
+        <div class="bg-white rounded-xl shadow">
+            <div class="p-6 border-b border-gray-200">
+                <h2 class="text-xl font-bold text-gray-900">Mes dernières soumissions</h2>
+            </div>
+            <div class="divide-y divide-gray-200">
+                {% for submission in submissions %}
+                <a href="{% url 'assessments:submission_detail' submission.pk %}" 
+                   class="block p-4 hover:bg-gray-50 transition">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="font-medium text-gray-900">{{ submission.lesson.title }}</p>
+                            <p class="text-sm text-gray-500">{{ submission.lesson.module.course.title }}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-medium
+                            {% if submission.status == 'APPROVED' %}bg-green-100 text-green-800
+                            {% elif submission.status == 'REJECTED' %}bg-red-100 text-red-800
+                            {% elif submission.status == 'AI_PROCESSED' %}bg-purple-100 text-purple-800
+                            {% elif submission.status == 'PROCESSING' %}bg-blue-100 text-blue-800
+                            {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                            {{ submission.get_status_display }}
+                        </span>
+                    </div>
+                </a>
+                {% empty %}
+                <div class="p-6 text-center text-gray-500">
+                    <p>Aucune soumission pour le moment</p>
+                    <a href="{% url 'courses:course_list' %}" class="text-dojo-red hover:text-red-700 mt-2 inline-block">
+                        Commencer un cours →
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Available Courses -->
+        <div class="bg-white rounded-xl shadow">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-bold text-gray-900">Cours disponibles</h2>
+                    <a href="{% url 'courses:course_list' %}" class="text-dojo-red hover:text-red-700 text-sm">
+                        Voir tous →
+                    </a>
+                </div>
+            </div>
+            <div class="divide-y divide-gray-200">
+                {% for course in accessible_courses|slice:":5" %}
+                <a href="{% url 'courses:course_detail' course.slug %}" 
+                   class="block p-4 hover:bg-gray-50 transition">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 rounded-lg flex items-center justify-center"
+                             style="background-color: {{ course.belt_level.color_code }}20;">
+                            <span class="text-2xl">🥋</span>
+                        </div>
+                        <div class="ml-4">
+                            <p class="font-medium text-gray-900">{{ course.title }}</p>
+                            <p class="text-sm text-gray-500">{{ course.belt_level.name }} • {{ course.total_lessons }} leçons</p>
+                        </div>
+                    </div>
+                </a>
+                {% empty %}
+                <div class="p-6 text-center text-gray-500">
+                    Aucun cours disponible
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

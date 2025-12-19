@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+
+{% block title %}Espace Sensei{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-dojo-gold to-yellow-600 rounded-xl p-8 text-white">
+        <h1 class="text-3xl font-bold">Espace Sensei</h1>
+        <p class="mt-2 text-yellow-100">Gérez les soumissions et suivez la progression des élèves</p>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="bg-white rounded-xl shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-blue-100 rounded-lg">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-500">Total soumissions</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ total_submissions }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-purple-100 rounded-lg">
+                    <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-500">À réviser</p>
+                    <p class="text-2xl font-bold text-purple-600">{{ pending_reviews.count }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-green-100 rounded-lg">
+                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-500">Approuvées</p>
+                    <p class="text-2xl font-bold text-green-600">{{ approved_count }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 bg-yellow-100 rounded-lg">
+                    <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm text-gray-500">En traitement</p>
+                    <p class="text-2xl font-bold text-yellow-600">{{ processing_count }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending Reviews -->
+    <div class="bg-white rounded-xl shadow">
+        <div class="p-6 border-b border-gray-200">
+            <h2 class="text-xl font-bold text-gray-900">Soumissions à réviser</h2>
+            <p class="text-sm text-gray-500 mt-1">Ces soumissions ont été analysées par l'IA et attendent votre validation</p>
+        </div>
+        
+        {% if pending_reviews %}
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Élève</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Leçon</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cours</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for submission in pending_reviews %}
+                    <tr class="hover:bg-gray-50" id="submission-row-{{ submission.pk }}">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-dojo-red rounded-full flex items-center justify-center text-white font-bold">
+                                    {{ submission.user.first_name|slice:":1"|default:submission.user.username|slice:":1"|upper }}
+                                </div>
+                                <div class="ml-3">
+                                    <p class="font-medium text-gray-900">{{ submission.user.get_full_name|default:submission.user.username }}</p>
+                                    <p class="text-sm text-gray-500">{{ submission.user.email }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="font-medium text-gray-900">{{ submission.lesson.title }}</p>
+                            <p class="text-sm text-gray-500">{{ submission.lesson.module.title }}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 text-xs rounded-full"
+                                  style="background-color: {{ submission.lesson.module.course.belt_level.color_code }}20;">
+                                {{ submission.lesson.module.course.title }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-500">
+                            {{ submission.created_at|date:"d/m/Y H:i" }}
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex space-x-2">
+                                <a href="{% url 'assessments:review_submission' submission.pk %}" 
+                                   class="bg-dojo-gold hover:bg-yellow-600 text-white px-3 py-1 rounded text-sm">
+                                    Réviser
+                                </a>
+                                <button hx-post="{% url 'assessments:approve_submission' submission.pk %}"
+                                        hx-target="#submission-row-{{ submission.pk }}"
+                                        hx-swap="outerHTML"
+                                        hx-confirm="Approuver cette soumission ?"
+                                        class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm">
+                                    ✓
+                                </button>
+                                <button hx-post="{% url 'assessments:reject_submission' submission.pk %}"
+                                        hx-target="#submission-row-{{ submission.pk }}"
+                                        hx-swap="outerHTML"
+                                        hx-confirm="Refuser cette soumission ?"
+                                        class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm">
+                                    ✗
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-12 text-center text-gray-500">
+            <svg class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <p class="text-lg font-medium">Aucune soumission en attente</p>
+            <p class="mt-1">Toutes les soumissions ont été révisées</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Recent Activity -->
+        <div class="bg-white rounded-xl shadow">
+            <div class="p-6 border-b border-gray-200">
+                <h2 class="text-xl font-bold text-gray-900">Activité récente</h2>
+            </div>
+            <div class="divide-y divide-gray-200 max-h-96 overflow-y-auto">
+                {% for submission in recent_submissions %}
+                <div class="p-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-sm font-medium">
+                                {{ submission.user.first_name|slice:":1"|default:submission.user.username|slice:":1"|upper }}
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium text-gray-900">{{ submission.user.username }}</p>
+                                <p class="text-xs text-gray-500">{{ submission.lesson.title }}</p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-1 rounded-full text-xs font-medium
+                            {% if submission.status == 'APPROVED' %}bg-green-100 text-green-800
+                            {% elif submission.status == 'REJECTED' %}bg-red-100 text-red-800
+                            {% elif submission.status == 'AI_PROCESSED' %}bg-purple-100 text-purple-800
+                            {% elif submission.status == 'PROCESSING' %}bg-blue-100 text-blue-800
+                            {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                            {{ submission.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="p-6 text-center text-gray-500">
+                    Aucune activité récente
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Students List -->
+        <div class="bg-white rounded-xl shadow">
+            <div class="p-6 border-b border-gray-200">
+                <h2 class="text-xl font-bold text-gray-900">Élèves récents</h2>
+            </div>
+            <div class="divide-y divide-gray-200 max-h-96 overflow-y-auto">
+                {% for student in students %}
+                <div class="p-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 bg-dojo-red rounded-full flex items-center justify-center text-white font-bold">
+                                {{ student.first_name|slice:":1"|default:student.username|slice:":1"|upper }}
+                            </div>
+                            <div class="ml-3">
+                                <p class="font-medium text-gray-900">{{ student.get_full_name|default:student.username }}</p>
+                                <p class="text-sm text-gray-500">{{ student.email }}</p>
+                            </div>
+                        </div>
+                        {% if student.current_belt %}
+                        <span class="px-2 py-1 rounded text-xs font-medium"
+                              style="background-color: {{ student.current_belt.color_code }}; {% if student.current_belt.color_code == '#FFFFFF' %}color: #1F2937; border: 1px solid #E5E7EB;{% endif %}">
+                            {{ student.current_belt.name }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="p-6 text-center text-gray-500">
+                    Aucun élève inscrit
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
